@@ -56,23 +56,24 @@ def convert_volume(
         VOLDIR.mkdir()
 
         with ProcessPoolExecutor() as p:
+            # I don't want to reverse my manga because it is already set up like that, so this next section is getting commented - Hooded-_-Figure
             # reverse the manga order because we want the first chapter to be
             # at the *end* of the cbz, because we read right to left
             # Start from 1 to leave room for warning page
-            results = p.map(
-                partial(
-                    extract_stitch_move, workdir=WORKDIR, voldir=VOLDIR, quiet=quiet
-                ),
-                enumerate(reversed(cbzs), start=1),
-            )
+            #results = p.map(
+             #   partial(
+             #       extract_stitch_move, workdir=WORKDIR, voldir=VOLDIR, quiet=quiet
+              #  ),
+               # enumerate(reversed(cbzs), start=1),
+            #)
 
-        if not all(results):
-            raise ChildProcessError(
-                f"[{final_path.name}] Terminating volume since earlier chapters failed."
-            )
+       # if not all(results):
+        #    raise ChildProcessError(
+         #       f"[{final_path.name}] Terminating volume since earlier chapters failed."
+          #  )
 
         # Insert warning page at beginning if needed
-        if not skip_warning_page:
+        #if not skip_warning_page:
             # Get info from random element in VOLDIR
             img_path = next(VOLDIR.iterdir())
             with Image.open(img_path) as img:
@@ -207,9 +208,12 @@ def extract(cbz: Path, out: Path) -> List[Path]:
 
     shutil.unpack_archive(cbz, out, "zip")
 
-    # In reverse, because we want right to left.
-    imgs = sorted(out.iterdir(), reverse=True)
-
+    # In reverse, because we want right to left. (made this False - Hooded-_-Figure)
+    imgs = sorted(out.iterdir(), reverse=False)
+#activate next two lines when .xml is first file in CBZ and KCC gains ability for xml transfer. also see ln 322 - Hooded-_-Figure
+   # global xml
+   # xml = imgs.pop(0)
+    
     # Ensure all images have same dimensions
     with Image.open(imgs[0]) as first_img:
         width = first_img.width
@@ -250,16 +254,16 @@ def extract(cbz: Path, out: Path) -> List[Path]:
                 raise WrongImageSize(
                     f"[{cbz.name}] {img} {curr_page.width}x{curr_page.height} doesn't match {width}x{height}!"
                 )
-
-    if len(imgs) % 2 != 0:
+# Edits here to account for cover page. Inserts a blank page at back of book if needed - Hooded-_-Figure
+    if len(imgs) + 1 % 2 != 0:
         # We have an odd amount of images. Add a blank page to the front of
         # the imgs array to add a blank page at the end of the chapter so every
         # page has a spread partner.
         if not blank_page_path.exists():
             create_blank_page()
-        imgs.insert(0, blank_page_path)
+        imgs.insert((len(imgs) + 1), blank_page_path)
 
-    assert len(imgs) % 2 == 0
+    #assert len(imgs) % 2 == 0
 
     return imgs
 
@@ -268,7 +272,7 @@ def stitch(imgs: List[Path], out: Path, skip_warning_page: bool):
     """Stitches the images together in pairs and writes those stitches
     to out. Will write a page warning readers to go to the back of the PDF
     unless skip_warning_page is false."""
-    assert len(imgs) % 2 == 0
+    #assert len(imgs) % 2 == 0
 
     # get width, height, mode
     with Image.open(imgs[0]) as first_img:
@@ -288,7 +292,17 @@ def stitch(imgs: List[Path], out: Path, skip_warning_page: bool):
             out / f"{pagenum:03d}{imgs[0].suffix}", mode, width * 2, height
         )
         pagenum += 1
+# Next nine lines separate the first page as cover before stitching occurs - Hooded-_-Figure
+    if 1 == 1:
+        with (
+                Image.open(imgs.pop(0)) as img0,
+                Image.new(img0.mode, (width, height), "white") as outimg,
+            ):
 
+                outimg.paste(im=img0, box=(0, 0))
+                outimg.save(out / f"{pagenum:03d}.png")
+                pagenum += 1
+    
     # The list is already in reverse. Pop off 2 images, stick first one
     # on left, second on right, give it the right name, done
     # Made with help from https://stackoverflow.com/questions/10657383/stitching-photos-together
@@ -300,12 +314,17 @@ def stitch(imgs: List[Path], out: Path, skip_warning_page: bool):
         ):
             # Fill page with white, to account for smaller dimension pages
             # Assumes the background color *should* be white
-            outimg.paste(im=img1, box=(0, 0))
-            outimg.paste(im=img2, box=(width, 0))
+            # Flipped img1 and img2 because I'm not reversing pages - Hooded-_-Figure
+            outimg.paste(im=img2, box=(0, 0))
+            outimg.paste(im=img1, box=(width, 0))
             outimg.save(out / f"{pagenum:03d}.png")
             pagenum += 1
+    #Activate next three lines when .xml is first file in CBZ and KCC gains ability for xml transfer. Also see ln 213 - Hooded-_-Figure
+    #xml_paste
+    # if 1 == 1:
+    #   shutil.copy(xml, out)
 
-    assert len(imgs) == 0
+    #assert len(imgs) == 0
 
 
 def write_warning_page(out: Path, mode: str, width: int, height: int):
