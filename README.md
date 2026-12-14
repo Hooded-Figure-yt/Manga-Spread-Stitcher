@@ -1,9 +1,9 @@
-# Spread Stitcher
+# Spread Stitcher - Hooded-_-Figure Fork
 
 ![Example of a merged spread](example/example.png)
 
 Correctly show manga spreads by stitching / merging / combining the pages of a
-cbz. 
+cbz. Forked to properly match spread pages, separate title page, and to remove page order reversal
 
 ## Background
 My e-reader (Supernote A5X) has a simple pdf viewer that doesn't allow for
